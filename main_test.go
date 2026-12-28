@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -70,4 +71,33 @@ func TestEchoSuccess(t *testing.T) {
 	}
 
 	assert.JSONEq(t, "{\"hello\": \"world\", \"q\": \"foo\", \"request-id\": \"bar\"}", string(out))
+}
+
+func TestGenerateDottedFilename(t *testing.T) {
+	dir, err := ioutil.TempDir("", "openapi-cli")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(dir)
+
+	spec, err := ioutil.ReadFile("example-cli/openapi.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := ioutil.WriteFile(filepath.Join(dir, "ynab.openapi.yaml"), spec, 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	cmd := exec.Command("openapi-cli-generator", "generate", "ynab.openapi.yaml")
+	cmd.Dir = dir
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("generate: %v\n%s", err, out)
+	}
+	generated, err := ioutil.ReadFile(filepath.Join(dir, "ynab.openapi.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	assert.Contains(t, string(generated), "func ynabOpenapiRegister(")
+	assert.Contains(t, string(generated), "func YnabOpenapiEcho(")
+	assert.Contains(t, string(generated), "ynab.openapi ")
 }
