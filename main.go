@@ -403,6 +403,7 @@ func extStr(i interface{}) (decoded string) {
 func toGoName(input string, public bool) string {
 	transformed := strings.Replace(input, "-", " ", -1)
 	transformed = strings.Replace(transformed, "_", " ", -1)
+	transformed = strings.Replace(transformed, ".", " ", -1)
 	transformed = strings.Title(transformed)
 	transformed = strings.Replace(transformed, " ", "", -1)
 
